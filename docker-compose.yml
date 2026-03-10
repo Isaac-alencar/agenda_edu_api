@@ -1,0 +1,62 @@
+services:
+  # PostgreSQL Database Service
+  db:
+    image: postgres:17-alpine
+    container_name: agenda_edu_db
+    environment:
+      POSTGRES_DB: agenda_edu_development
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agenda_edu_network
+    # Restart policy
+    restart: unless-stopped
+
+  # Rails Application Service
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agenda_edu_web
+    command: bash -c "rm -f tmp/pids/server.pid && bundle exec rails server -b 0.0.0.0"
+    environment:
+      DATABASE_HOST: db
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: agenda_edu_development
+      RAILS_ENV: development
+      RAILS_MAX_THREADS: 5
+    volumes:
+      - .:/rails
+      - bundle_cache:/usr/local/bundle
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - agenda_edu_network
+    # Restart policy
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+
+volumes:
+  postgres_data:
+    driver: local
+  bundle_cache:
+    driver: local
+
+networks:
+  # Isolated network for the application
+  agenda_edu_network:
+    driver: bridge
