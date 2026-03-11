@@ -1,6 +1,8 @@
 require "test_helper"
 
 class Api::V1::Schools::Announcements::ApprovalsControllerTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   fixtures :schools, :klasses, :students, :parents
 
   setup do
@@ -17,8 +19,11 @@ class Api::V1::Schools::Announcements::ApprovalsControllerTest < ActionDispatch:
     assert_equal 0, announcement.announcement_deliveries.count
 
     # Act: Approve announcement (klass :one has 2 students with 3 unique parents total)
+    # Deliveries are created asynchronously, so we need to perform enqueued jobs
     assert_difference("AnnouncementDelivery.count", 3) do
-      post api_v1_school_announcement_approve_url(@school, announcement), as: :json
+      perform_enqueued_jobs do
+        post api_v1_school_announcement_approve_url(@school, announcement), as: :json
+      end
     end
 
     # Assert
@@ -38,8 +43,10 @@ class Api::V1::Schools::Announcements::ApprovalsControllerTest < ActionDispatch:
     announcement = @school.announcements.create!(content: "Test announcement", status: :created)
     announcement.announcement_targets.create!(target: student)
 
-    # Act
-    post api_v1_school_announcement_approve_url(@school, announcement), as: :json
+    # Act: Perform enqueued jobs to execute delivery creation
+    perform_enqueued_jobs do
+      post api_v1_school_announcement_approve_url(@school, announcement), as: :json
+    end
 
     # Assert
     announcement.reload
@@ -57,8 +64,10 @@ class Api::V1::Schools::Announcements::ApprovalsControllerTest < ActionDispatch:
     announcement = @school.announcements.create!(content: "Test announcement", status: :created)
     announcement.announcement_targets.create!(target: klass)
 
-    # First approval
-    post api_v1_school_announcement_approve_url(@school, announcement), as: :json
+    # First approval (with background job execution)
+    perform_enqueued_jobs do
+      post api_v1_school_announcement_approve_url(@school, announcement), as: :json
+    end
     assert_response :ok
 
     initial_delivery_count = announcement.reload.announcement_deliveries.count

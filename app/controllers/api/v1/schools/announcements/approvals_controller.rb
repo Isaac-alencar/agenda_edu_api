@@ -33,7 +33,6 @@ class Api::V1::Schools::Announcements::ApprovalsController < ApplicationControll
       end
 
       @announcement.update!(status: :approved)
-      @announcement.create_deliveries!
       true
     end
 end
