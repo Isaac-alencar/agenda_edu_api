@@ -1,0 +1,9 @@
+one:
+  parent: maria
+  school_announcement: one
+  read_at: null
+
+two:
+  parent: maria
+  school_announcement: two
+  read_at: <%= 1.day.ago %>

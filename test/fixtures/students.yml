@@ -1,0 +1,11 @@
+one:
+  name: Student One
+  school: one
+
+two:
+  name: Student Two
+  school: one
+
+three:
+  name: Student Three
+  school: two
