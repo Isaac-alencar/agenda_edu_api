@@ -19,6 +19,12 @@ Rails.application.routes.draw do
           post :approve, to: "announcements/approvals#create"
         end
       end
+
+      resources :parents, module: "parents" do
+        resources :announcement_deliveries do
+          post :mark_as_read, to: "announcement_deliveries/reads#create"
+        end
+      end
     end
   end
 end
