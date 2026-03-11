@@ -1,0 +1,13 @@
+# Students-Parents Join Table
+
+student_one_parent_one:
+  student_id: <%= ActiveRecord::FixtureSet.identify(:one, :students) %>
+  parents_id: <%= ActiveRecord::FixtureSet.identify(:one, :parents) %>
+
+student_one_parent_two:
+  student_id: <%= ActiveRecord::FixtureSet.identify(:one, :students) %>
+  parents_id: <%= ActiveRecord::FixtureSet.identify(:two, :parents) %>
+
+student_two_parent_maria:
+  student_id: <%= ActiveRecord::FixtureSet.identify(:two, :students) %>
+  parents_id: <%= ActiveRecord::FixtureSet.identify(:maria, :parents) %>

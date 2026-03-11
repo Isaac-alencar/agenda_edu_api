@@ -1,0 +1,9 @@
+# Students-Classes Join Table
+
+student_one_class_one:
+  student_id: <%= ActiveRecord::FixtureSet.identify(:one, :students) %>
+  class_id: <%= ActiveRecord::FixtureSet.identify(:one, :klasses) %>
+
+student_two_class_one:
+  student_id: <%= ActiveRecord::FixtureSet.identify(:two, :students) %>
+  class_id: <%= ActiveRecord::FixtureSet.identify(:one, :klasses) %>
