@@ -1,5 +1,6 @@
 class SchoolAnnouncement < ApplicationRecord
   include Deliverable
+  include Statistics
 
   belongs_to :school
   has_many_attached :attachments

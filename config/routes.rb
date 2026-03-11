@@ -17,6 +17,7 @@ Rails.application.routes.draw do
       resources :schools do
         resources :announcements, module: "schools" do
           post :approve, to: "announcements/approvals#create"
+          get :statistics, to: "announcements/statistics#show"
         end
       end
 
