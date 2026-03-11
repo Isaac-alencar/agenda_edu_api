@@ -1,0 +1,11 @@
+one:
+  code: CLASS-A
+  school: one
+
+two:
+  code: CLASS-B
+  school: one
+
+three:
+  code: CLASS-C
+  school: two
