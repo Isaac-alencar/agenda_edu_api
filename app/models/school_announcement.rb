@@ -1,12 +1,11 @@
 class SchoolAnnouncement < ApplicationRecord
-  belongs_to :school
-  has_many :announcement_targets, dependent: :destroy
-  has_many :announcement_deliveries, dependent: :destroy
-  has_many_attached :attachments
+  include Deliverable
 
-  scope :ordered, -> { order(created_at: :desc) }
+  belongs_to :school
+  has_many_attached :attachments
 
   validates :content, presence: true
 
   enum :status, %i[ created approved read ]
+  scope :ordered, -> { order(created_at: :desc) }
 end

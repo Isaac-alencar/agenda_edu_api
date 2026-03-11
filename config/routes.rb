@@ -15,7 +15,9 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resources :schools do
-        resources :announcements, module: "schools"
+        resources :announcements, module: "schools" do
+          post :approve, to: "announcements/approvals#create"
+        end
       end
     end
   end

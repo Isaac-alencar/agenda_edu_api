@@ -8,9 +8,6 @@ class Api::V1::Schools::AnnouncementsController < ApplicationController
   end
 
   def create
-    # NOTE: Missing endpoint to confirm school_announcement delivery
-    # NOTE: When confirmed it triggers a job to perform the real delivery for each student and it's parents
-    # NOTE: No duplicates; processing in background; (sidekiq or solid_queue?)
     @announcement = @school.announcements.build(announcement_params)
 
     if @announcement.save
