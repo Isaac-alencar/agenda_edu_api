@@ -12,6 +12,9 @@ Rails.application.configure do
   # Show full error reports.
   config.consider_all_requests_local = true
 
+  # Override for API controllers to return JSON errors instead of HTML
+  config.debug_exception_response_format = :api
+
   # Enable server timing.
   config.server_timing = true
 
