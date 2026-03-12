@@ -1,4 +1,4 @@
-class Api::V1::Schools::AnnouncementsController < ApplicationController
+class Api::V1::Schools::AnnouncementsController < Api::BaseController
   before_action :set_school
   before_action :set_announcement, only: %i[ show update destroy ]
 

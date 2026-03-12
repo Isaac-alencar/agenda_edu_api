@@ -1,4 +1,4 @@
-class Api::V1::Parents::AnnouncementDeliveries::ReadsController < ApplicationController
+class Api::V1::Parents::AnnouncementDeliveries::ReadsController < Api::BaseController
   before_action :set_parent
   before_action :set_announcement_delivery
 

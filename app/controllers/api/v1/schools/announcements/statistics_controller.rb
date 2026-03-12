@@ -1,4 +1,4 @@
-class Api::V1::Schools::Announcements::StatisticsController < ApplicationController
+class Api::V1::Schools::Announcements::StatisticsController < Api::BaseController
   before_action :set_school
   before_action :set_announcement
 
