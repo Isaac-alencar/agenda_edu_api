@@ -1,5 +1,8 @@
 # Agenda Edu API
 
+> [!WARNING]
+> There's a file documenting all the techinical decisions of this project. Check this out `ARCHITECTURE.md`
+
 ## Technology Stack
 
 - **Ruby**: 3.4.4
@@ -11,12 +14,13 @@
 ### Local Development
 
 > [!IMPORTANT]
-> You need have a postgresql running to be able to use the database.
-> Database configuration uses environment variables with defaults:
-> - `DATABASE_HOST` (default: localhost)
-> - `DATABASE_USER` (default: postgres)
-> - `DATABASE_PASSWORD` (default: postgres)
-> - `DATABASE_PORT` (default: 5432)
+> You need a postgresql running to be able to use the database.
+
+Database configuration uses environment variables with defaults:
+- `DATABASE_HOST` (default: localhost)
+- `DATABASE_USER` (default: postgres)
+- `DATABASE_PASSWORD` (default: postgres)
+- `DATABASE_PORT` (default: 5432)
 
 If you're seeking for a quick setup, go for [Docker](#dokcer-development)
 
@@ -35,7 +39,9 @@ bin/rails c
 
 ```bash
 # Start all services (PostgreSQL + Rails)
-docker-compose up
+
+# `docker compose up` in modern versions of docker
+docker-compose up # you can use -d to run in detach mode (hide the logs away)
 
 # Run commands in web container
 docker-compose exec web bin/rails console
@@ -48,9 +54,6 @@ docker-compose exec web bin/rails db:migrate
 bin/rails test                              # Run all tests
 bin/rails test test/models/school_test.rb  # Run specific test file
 ```
-
-## Architecture
-
 
 ### API Structure
 
