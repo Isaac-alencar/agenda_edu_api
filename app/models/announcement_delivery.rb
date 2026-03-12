@@ -8,6 +8,7 @@ class AnnouncementDelivery < ApplicationRecord
   # Scopes for filtering by read status
   scope :read, -> { where.not(read_at: nil) }
   scope :unread, -> { where(read_at: nil) }
+  scope :ordered, -> { order(created_at: :desc) }
 
   # Check if delivery has been read
   def read?
