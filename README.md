@@ -11,11 +11,14 @@
 ### Local Development
 
 > [!IMPORTANT]
+> You need have a postgresql running to be able to use the database.
 > Database configuration uses environment variables with defaults:
 > - `DATABASE_HOST` (default: localhost)
 > - `DATABASE_USER` (default: postgres)
 > - `DATABASE_PASSWORD` (default: postgres)
 > - `DATABASE_PORT` (default: 5432)
+
+If you're seeking for a quick setup, go for [Docker](#dokcer-development)
 
 ```bash
 # Initial setup (installs dependencies, creates database, runs migrations)
@@ -28,7 +31,7 @@ bin/rails s
 bin/rails c
 ```
 
-### Docker Development (Best choice for a quick hands-on)
+### Docker Development
 
 ```bash
 # Start all services (PostgreSQL + Rails)
