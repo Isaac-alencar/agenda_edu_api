@@ -1,0 +1,211 @@
+###
+# Announcement System API Tests
+# Use with REST Client extension (VSCode) or JetBrains HTTP Client
+###
+
+@baseUrl = http://localhost:3000/api/v1
+@schoolId = 1
+@announcementId = 15
+@parentId = 1
+@deliveryId = 15808
+
+### Variables Setup
+# Update these IDs based on your test data:
+# - Create a school and use its ID
+# - Create an announcement and use its ID
+# - Create a parent and use its ID
+# - Create an announcement delivery and use its ID
+
+###############################################################################
+# ANNOUNCEMENTS
+###############################################################################
+
+### Create Announcement - Target School
+POST {{baseUrl}}/schools/{{schoolId}}/announcements
+Content-Type: application/json
+
+{
+  "school_announcement": {
+    "content": "Important school-wide announcement",
+    "target_school": true
+  }
+}
+
+### Create Announcement - Target Specific Classes
+POST {{baseUrl}}/schools/{{schoolId}}/announcements
+Content-Type: application/json
+
+{
+  "announcement": { "content": "Announcement for specific classes" },
+  "target_klass_ids": [1, 2, 3]
+}
+
+### Create Announcement - Target Specific Students
+POST {{baseUrl}}/schools/{{schoolId}}/announcements
+Content-Type: application/json
+
+{
+  "announcement": { "content": "Announcement for specific students" },
+  "target_student_ids": [1, 2]
+}
+
+### Create Announcement - With File Attachments
+POST {{baseUrl}}/schools/{{schoolId}}/announcements
+Content-Type: application/json
+
+{
+  "announcement": {
+    "content": "Announcement with attachments",
+    "attachments": ["base64_encoded_file_data_here"]
+  },
+  "target_school": true
+}
+
+### Create Announcement - No Targets (Should Fail)
+POST {{baseUrl}}/schools/{{schoolId}}/announcements
+Content-Type: application/json
+
+{
+  "school_announcement": {
+    "content": "Announcement without targets"
+  }
+}
+
+###############################################################################
+# ANNOUNCEMENT APPROVAL
+###############################################################################
+
+### Approve Announcement
+POST {{baseUrl}}/schools/{{schoolId}}/announcements/24/approve
+Content-Type: application/json
+
+### Approve Already Approved Announcement (Should Fail)
+POST {{baseUrl}}/schools/{{schoolId}}/announcements/{{announcementId}}/approve
+Content-Type: application/json
+
+### Approve Non-Existent Announcement (404)
+POST {{baseUrl}}/schools/{{schoolId}}/announcements/99999/approve
+Content-Type: application/json
+
+### Approve Announcement from Different School (404)
+POST {{baseUrl}}/schools/999/announcements/{{announcementId}}/approve
+Content-Type: application/json
+
+###############################################################################
+# ANNOUNCEMENT STATISTICS
+###############################################################################
+
+### Get Statistics - No Deliveries
+GET {{baseUrl}}/schools/{{schoolId}}/announcements/{{announcementId}}/statistics
+
+### Get Statistics - With Deliveries
+# Expected response:
+# {
+#   "total_recipients": 10,
+#   "read_count": 3,
+#   "unread_count": 7,
+#   "read_percentage": 30.0
+# }
+GET {{baseUrl}}/schools/{{schoolId}}/announcements/{{announcementId}}/statistics
+
+### Get Statistics - Non-Existent School (404)
+GET {{baseUrl}}/schools/99999/announcements/{{announcementId}}/statistics
+
+### Get Statistics - Non-Existent Announcement (404)
+GET {{baseUrl}}/schools/{{schoolId}}/announcements/99999/statistics
+
+### Get Statistics - Announcement from Different School (404)
+GET {{baseUrl}}/schools/999/announcements/{{announcementId}}/statistics
+
+###############################################################################
+# PARENT ANNOUNCEMENT DELIVERIES
+###############################################################################
+
+### List All Deliveries for Parent (Ordered by Most Recent)
+GET {{baseUrl}}/parents/{{parentId}}/announcement_deliveries
+
+### List Deliveries - Non-Existent Parent (404)
+GET {{baseUrl}}/parents/99999/announcement_deliveries
+
+###############################################################################
+# MARK AS READ (Parent Operations)
+###############################################################################
+
+### Mark Delivery as Read
+POST {{baseUrl}}/parents/{{parentId}}/announcement_deliveries/{{deliveryId}}/mark_as_read
+Content-Type: application/json
+
+### Mark Already Read Delivery (Should Return 422)
+POST {{baseUrl}}/parents/{{parentId}}/announcement_deliveries/{{deliveryId}}/mark_as_read
+Content-Type: application/json
+
+### Mark as Read - Non-Existent Parent (404)
+POST {{baseUrl}}/parents/99999/announcement_deliveries/{{deliveryId}}/mark_as_read
+Content-Type: application/json
+
+### Mark as Read - Non-Existent Delivery (404)
+POST {{baseUrl}}/parents/{{parentId}}/announcement_deliveries/99999/mark_as_read
+Content-Type: application/json
+
+### Mark as Read - Delivery Belonging to Different Parent (404)
+POST {{baseUrl}}/parents/999/announcement_deliveries/{{deliveryId}}/mark_as_read
+Content-Type: application/json
+
+###############################################################################
+# COMPLETE WORKFLOW EXAMPLE
+###############################################################################
+
+### 1. Create School-Wide Announcement
+# @name createAnnouncement
+POST {{baseUrl}}/schools/{{schoolId}}/announcements
+Content-Type: application/json
+
+{
+  "announcement": { "content": "End of semester meeting on Friday at 3 PM" }, "target_school": true
+}
+
+### 2. Approve the Announcement
+# Use the announcement ID from the previous response
+POST {{baseUrl}}/schools/{{schoolId}}/announcements/18/approve
+Content-Type: application/json
+
+### 3. Check Statistics Before Any Reads
+GET {{baseUrl}}/schools/{{schoolId}}/announcements/17/statistics
+
+### 4. Parent Lists Their Announcement Deliveries
+# This will show all deliveries for the parent, ordered by most recent first
+# Use the delivery ID from the response for the next step
+GET {{baseUrl}}/parents/{{parentId}}/announcement_deliveries
+
+### 5. Parent Marks Delivery as Read
+# Use the delivery ID from step 4
+POST {{baseUrl}}/parents/{{parentId}}/announcement_deliveries/31791/mark_as_read
+Content-Type: application/json
+
+### 6. Check Statistics After Read
+GET {{baseUrl}}/schools/{{schoolId}}/announcements/18/statistics
+
+### 7. Verify Delivery is Marked as Read in Parent's List
+# The delivery should now have a read_at timestamp
+GET {{baseUrl}}/parents/{{parentId}}/announcement_deliveries
+
+###############################################################################
+# NOTES
+###############################################################################
+
+# To use this file:
+# 1. Install REST Client extension in VSCode OR use JetBrains HTTP Client
+# 2. Update the @variables at the top with your test data IDs
+# 3. Make sure your Rails server is running: bin/rails s
+# 4. Click "Send Request" above each ### section
+#
+# Typical Parent Workflow:
+# 1. GET /parents/{id}/announcement_deliveries - List all announcements
+# 2. Get delivery ID from the list
+# 3. POST /parents/{id}/announcement_deliveries/{delivery_id}/mark_as_read
+#
+# Expected Status Codes:
+# - 200 OK: Successful read operations (GET, mark as read, approve)
+# - 201 Created: Successful announcement creation
+# - 404 Not Found: Invalid school/announcement/parent/delivery IDs
+# - 422 Unprocessable Entity: Already approved, already read, no targets
