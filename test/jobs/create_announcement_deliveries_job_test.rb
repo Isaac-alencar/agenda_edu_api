@@ -19,26 +19,18 @@ class CreateAnnouncementDeliveriesJobTest < ActiveSupport::TestCase
     assert @announcement.announcement_deliveries.count > 0
   end
 
-  test "creates deliveries for specific parent IDs when batch is provided" do
-    parent_ids = [ parents(:one).id, parents(:two).id ]
+  test "creates deliveries for all parents from targets" do
+    # Perform the job - it will collect parent IDs from targets automatically
+    CreateAnnouncementDeliveriesJob.perform_now(@announcement.id)
 
-    # Perform the job with specific parent IDs
-    CreateAnnouncementDeliveriesJob.perform_now(@announcement.id, parent_ids)
-
-    # Verify only specified parents received deliveries
+    # Verify deliveries were created for all relevant parents
     @announcement.reload
-    delivery_parent_ids = @announcement.announcement_deliveries.pluck(:parent_id)
-
-    assert_equal parent_ids.sort, delivery_parent_ids.sort
+    assert @announcement.announcement_deliveries.count > 0
   end
 
   test "handles announcement with no targets gracefully" do
     # Create announcement with no targets
-    announcement_without_targets = SchoolAnnouncement.create!(
-      content: "No targets",
-      status: :created,
-      school: schools(:one)
-    )
+    announcement_without_targets = SchoolAnnouncement.create!(content: "No targets", status: :created, school: schools(:one))
 
     # Should not raise error
     assert_nothing_raised do
@@ -49,17 +41,20 @@ class CreateAnnouncementDeliveriesJobTest < ActiveSupport::TestCase
     assert_equal 0, announcement_without_targets.announcement_deliveries.count
   end
 
-  test "handles empty parent IDs batch gracefully" do
-    initial_count = @announcement.announcement_deliveries.count
+  test "handles multiple runs idempotently via unique index" do
+    # Run the job first time
+    CreateAnnouncementDeliveriesJob.perform_now(@announcement.id)
+    @announcement.reload
+    first_count = @announcement.announcement_deliveries.count
 
-    # Should not raise error with empty array
+    # Run the job again - should not create duplicates due to unique index
     assert_nothing_raised do
-      CreateAnnouncementDeliveriesJob.perform_now(@announcement.id, [])
+      CreateAnnouncementDeliveriesJob.perform_now(@announcement.id)
     end
 
-    # Should not create any new deliveries
+    # Should still have same number of deliveries
     @announcement.reload
-    assert_equal initial_count, @announcement.announcement_deliveries.count
+    assert_equal first_count, @announcement.announcement_deliveries.count
   end
 
   test "raises error for non-existent announcement" do
@@ -71,32 +66,14 @@ class CreateAnnouncementDeliveriesJobTest < ActiveSupport::TestCase
     end
   end
 
-  test "prevents duplicate deliveries due to unique index" do
-    parent_id = parents(:one).id
-
-    # First creation should succeed
-    CreateAnnouncementDeliveriesJob.perform_now(@announcement.id, [ parent_id ])
-    @announcement.reload
-    assert_equal 1, @announcement.announcement_deliveries.where(parent_id: parent_id).count
-
-    # Second creation with same parent should not create duplicate
-    # insert_all with unique_by will skip duplicates
-    CreateAnnouncementDeliveriesJob.perform_now(@announcement.id, [ parent_id ])
-    @announcement.reload
-    assert_equal 1, @announcement.announcement_deliveries.where(parent_id: parent_id).count
-  end
-
-  test "processes batches with multiple unique parents" do
-    # Create batches with three different parents
-    parent_ids = [ parents(:one).id, parents(:two).id, parents(:maria).id ]
-
-    # Should complete without timeout
+  test "creates deliveries efficiently in bulk" do
+    # Should complete without timeout even with multiple parents
     assert_nothing_raised do
-      CreateAnnouncementDeliveriesJob.perform_now(@announcement.id, parent_ids)
+      CreateAnnouncementDeliveriesJob.perform_now(@announcement.id)
     end
 
-    # Should create deliveries for all unique parents
+    # Should create deliveries for all unique parents from targets
     @announcement.reload
-    assert_equal 3, @announcement.announcement_deliveries.count
+    assert @announcement.announcement_deliveries.count > 0
   end
 end

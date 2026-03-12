@@ -4,10 +4,10 @@ class CreateAnnouncementDeliveriesJob < ApplicationJob
   retry_on ActiveRecord::RecordNotFound, wait: 5.seconds, attempts: 3
 
   # Creates delivery records for an announcement
+  # Collects parent IDs from targets and processes them in batches
   # @param announcement_id [Integer] ID of the announcement
-  # @param parent_ids [Array<Integer>, nil] Optional subset of parent IDs to process
-  def perform(announcement_id, parent_ids = nil)
+  def perform(announcement_id)
     announcement = SchoolAnnouncement.find(announcement_id)
-    announcement.create_deliveries!(parent_ids)
+    announcement.create_deliveries!
   end
 end

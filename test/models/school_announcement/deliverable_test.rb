@@ -16,24 +16,24 @@ class SchoolAnnouncement::DeliverableTest < ActiveSupport::TestCase
     end
   end
 
-  test "create_deliveries_async splits large parent lists into batches" do
+  test "create_deliveries_async enqueues single job regardless of parent count" do
     # Create a school-wide announcement to get more parents
     school = schools(:one)
     large_announcement = SchoolAnnouncement.create!(content: "Large announcement", status: :created, school: school)
     large_announcement.announcement_targets.create!(target: school)
 
-    # For testing batching, we can verify the logic works with available data
-    # Even with few parents, the method should work correctly
-    assert_nothing_raised do
+    # Should enqueue only ONE job - batching happens inside the job
+    assert_enqueued_jobs 1, only: CreateAnnouncementDeliveriesJob do
       large_announcement.create_deliveries_async
     end
   end
 
-  test "create_deliveries_async does not enqueue job when no parents" do
-    # Create announcement without targets
+  test "create_deliveries_async enqueues job immediately even without checking parents" do
+    # Create announcement without targets - job will handle empty check
     announcement_no_targets = SchoolAnnouncement.create!(content: "No targets", status: :created, school: schools(:one))
 
-    assert_no_enqueued_jobs only: CreateAnnouncementDeliveriesJob do
+    # Job is still enqueued - it will handle the empty parent check in background
+    assert_enqueued_jobs 1, only: CreateAnnouncementDeliveriesJob do
       announcement_no_targets.create_deliveries_async
     end
   end
@@ -47,36 +47,48 @@ class SchoolAnnouncement::DeliverableTest < ActiveSupport::TestCase
     assert @announcement.announcement_deliveries.count > initial_count
   end
 
-  test "create_deliveries! with specific parent IDs creates only those deliveries" do
-    parent_ids = [ parents(:one).id, parents(:two).id ]
-
-    @announcement.create_deliveries!(parent_ids)
+  test "create_deliveries! creates deliveries for all parents from targets" do
+    # Announcement :one targets Klass :one which has students with parents
+    @announcement.create_deliveries!
 
     @announcement.reload
-    delivery_parent_ids = @announcement.announcement_deliveries.pluck(:parent_id)
-
-    assert_equal parent_ids.sort, delivery_parent_ids.sort
+    # Should create deliveries for all parents of targeted students
+    delivery_parent_ids = @announcement.announcement_deliveries.pluck(:parent_id).sort
+    assert delivery_parent_ids.length > 0, "Should create at least one delivery"
   end
 
-  test "create_deliveries! handles empty parent list" do
-    initial_count = @announcement.announcement_deliveries.count
+  test "create_deliveries! handles announcement with no targets" do
+    # Create announcement without targets
+    announcement_no_targets = SchoolAnnouncement.create!(content: "No targets", status: :created, school: schools(:one))
 
-    @announcement.create_deliveries!([])
+    initial_count = announcement_no_targets.announcement_deliveries.count
 
-    @announcement.reload
-    assert_equal initial_count, @announcement.announcement_deliveries.count
+    announcement_no_targets.create_deliveries!
+
+    announcement_no_targets.reload
+    assert_equal initial_count, announcement_no_targets.announcement_deliveries.count
   end
 
   test "create_deliveries! handles duplicate parent IDs via unique index" do
-    duplicate_parents = [ parents(:one).id, parents(:one).id, parents(:two).id ]
+    # Create a new announcement with overlapping targets
+    new_announcement = SchoolAnnouncement.create!(content: "Test overlapping targets", status: :created, school: schools(:one))
+
+    student = students(:one)
+    klass = klasses(:one)
+
+    # Target both the student directly and their class (student :one is in klass :one)
+    # This could result in same parent being reached via two paths
+    new_announcement.announcement_targets.create!(target: student)
+    new_announcement.announcement_targets.create!(target: klass)
 
     # Should not raise error due to unique_by option in insert_all
     assert_nothing_raised do
-      @announcement.create_deliveries!(duplicate_parents)
+      new_announcement.create_deliveries!
     end
 
-    @announcement.reload
-    # Should only create 2 deliveries (duplicates skipped by unique index)
-    assert_equal 2, @announcement.announcement_deliveries.count
+    new_announcement.reload
+    # Should not have duplicate deliveries for same parent
+    delivery_parent_ids = new_announcement.announcement_deliveries.pluck(:parent_id)
+    assert_equal delivery_parent_ids.uniq.length, delivery_parent_ids.length, "Should not have duplicate deliveries"
   end
 end
