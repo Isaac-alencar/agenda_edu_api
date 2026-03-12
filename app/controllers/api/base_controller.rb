@@ -16,7 +16,6 @@ class Api::BaseController < ActionController::Base
   rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
   rescue_from ActiveRecord::RecordInvalid, with: :record_invalid
   rescue_from ActionController::ParameterMissing, with: :parameter_missing
-  rescue_from StandardError, with: :internal_server_error
 
   private
     def set_default_format
@@ -33,9 +32,5 @@ class Api::BaseController < ActionController::Base
 
     def parameter_missing(exception)
       render json: { error: "Missing parameter", message: exception.message }, status: :bad_request
-    end
-
-    def internal_server_error(exception)
-      render json: { error: "Internal server error", message: "Something went wrong" }, status: :internal_server_error
     end
 end
